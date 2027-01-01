@@ -1,0 +1,38 @@
+{
+  "dataset_name": "agent_rag_retrieval_citation_v1_30",
+  "description": "26 条有标准知识条款的问题和 4 条要求未发布活动规则的问题。使用项目实际 Hybrid RAG 检索函数和发布知识文件；离线测试显式使用项目内存向量后端及确定性本地 embedding，不代表 Milvus+线上语义 embedding 的生产效果。",
+  "supported_cases": [
+    {"id":"refund-before-shipping-01","query":"订单已经支付但还没有发货，退款要满足什么条件？","intent":"refund_request","expected_policy_id":"refund_before_shipping"},
+    {"id":"refund-before-shipping-02","query":"未发货订单可以申请退款吗，需要走什么流程？","intent":"refund_request","expected_policy_id":"refund_before_shipping"},
+    {"id":"installment-01","query":"信用卡分期付款有哪些期数和费用规则？","intent":"faq_query","expected_policy_id":"installment_payment_rule"},
+    {"id":"installment-02","query":"花呗或白条支付可以分期吗，免息条件是什么？","intent":"faq_query","expected_policy_id":"installment_payment_rule"},
+    {"id":"invoice-title-01","query":"电子发票还没开出来，抬头填错了可以修改吗？","intent":"faq_query","expected_policy_id":"invoice_title_update"},
+    {"id":"invoice-title-02","query":"开票之前发现发票抬头不对，怎么更正？","intent":"faq_query","expected_policy_id":"invoice_title_update"},
+    {"id":"gold-coupon-01","query":"金卡会员券有哪些使用规则？","intent":"promotion_query","expected_policy_id":"member_coupon_gold_rule"},
+    {"id":"gold-coupon-02","query":"金卡会员优惠券可以和平台活动一起用吗？","intent":"promotion_query","expected_policy_id":"member_coupon_gold_rule"},
+    {"id":"member-points-01","query":"会员积分可以抵扣订单金额吗？","intent":"faq_query","expected_policy_id":"member_points_rule"},
+    {"id":"member-points-02","query":"积分怎么使用，抵扣时有什么限制？","intent":"faq_query","expected_policy_id":"member_points_rule"},
+    {"id":"invoice-issue-01","query":"订单已经完成，电子发票会在多久内开具，在哪里下载？","intent":"faq_query","expected_policy_id":"invoice_issue"},
+    {"id":"invoice-issue-02","query":"订单完成后的电子发票何时可以下载，去哪里查看？","intent":"faq_query","expected_policy_id":"invoice_issue"},
+    {"id":"price-protection-01","query":"买完商品后价格下降，可以申请价保吗？","intent":"faq_query","expected_policy_id":"price_protection_rule"},
+    {"id":"price-protection-02","query":"活动价降了，符合什么条件可以退差价？","intent":"faq_query","expected_policy_id":"price_protection_rule"},
+    {"id":"promotion-618-01","query":"618 活动满减的门槛和优惠金额是多少？","intent":"promotion_query","expected_policy_id":"promotion_618_stack_rule"},
+    {"id":"promotion-618-02","query":"618 满 300 减 40 怎么参加？","intent":"promotion_query","expected_policy_id":"promotion_618_stack_rule"},
+    {"id":"warranty-01","query":"耳机无法开机或充电异常，需要准备哪些凭证并怎么处理售后？","intent":"faq_query","expected_policy_id":"quality_warranty_rule"},
+    {"id":"warranty-02","query":"商品质保期内发生故障，维修售后怎么办理？","intent":"faq_query","expected_policy_id":"quality_warranty_rule"},
+    {"id":"received-return-01","query":"订单签收后申请七天无理由退货，需要符合哪些条件？","intent":"return_request","expected_policy_id":"return_after_delivery"},
+    {"id":"received-return-02","query":"商品已经收到，我要退货，平台售后政策是什么？","intent":"return_request","expected_policy_id":"return_after_delivery"},
+    {"id":"shipping-sla-01","query":"下单后一般多久发货？","intent":"faq_query","expected_policy_id":"shipping_sla"},
+    {"id":"shipping-sla-02","query":"现货商品付款后多久发货，预售商品通常要等多久？","intent":"faq_query","expected_policy_id":"shipping_sla"},
+    {"id":"shipping-fee-01","query":"订单运费如何计算，满足什么条件能包邮？","intent":"faq_query","expected_policy_id":"shipping_fee_rule"},
+    {"id":"shipping-fee-02","query":"买几件商品可以免运费？","intent":"faq_query","expected_policy_id":"shipping_fee_rule"},
+    {"id":"vat-invoice-01","query":"公司采购商品可以开增值税专用发票吗？","intent":"faq_query","expected_policy_id":"invoice_vat_special"},
+    {"id":"vat-invoice-02","query":"申请增值税专票需要提供哪些企业资料？","intent":"faq_query","expected_policy_id":"invoice_vat_special"}
+  ],
+  "unsupported_cases": [
+    {"id":"unsupported-hidden-coupon-01","query":"有没有没有公开的隐藏券可以领取？"},
+    {"id":"unsupported-unknown-event-01","query":"未知活动的专属优惠规则是什么？"},
+    {"id":"unsupported-unpublished-01","query":"未发布的会员促销活动能和满减叠加吗？"},
+    {"id":"unsupported-mars-member-01","query":"火星会员有没有内部折扣？"}
+  ]
+}

@@ -1,0 +1,142 @@
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-commerce_app}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+    ports:
+      - "${MYSQL_PORT:-3307}:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p$${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+  redis:
+    image: redis:7.4.9-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  milvus-etcd:
+    profiles: ["vector-db"]
+    image: quay.io/coreos/etcd:v3.5.25
+    environment:
+      ETCD_AUTO_COMPACTION_MODE: revision
+      ETCD_AUTO_COMPACTION_RETENTION: 1000
+      ETCD_QUOTA_BACKEND_BYTES: 4294967296
+      ETCD_SNAPSHOT_COUNT: 50000
+    volumes:
+      - milvus-etcd-data:/etcd
+    command: >-
+      etcd -advertise-client-urls=http://milvus-etcd:2379
+      -listen-client-urls http://0.0.0.0:2379 --data-dir /etcd
+    healthcheck:
+      test: ["CMD", "etcdctl", "endpoint", "health"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+
+  milvus-minio:
+    profiles: ["vector-db"]
+    image: milvusdb/minio:RELEASE.2024-12-18T13-15-44Z
+    environment:
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-commerce-minio}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
+    volumes:
+      - milvus-minio-data:/data
+    command: minio server /data --console-address ":9001"
+
+  milvus-standalone:
+    profiles: ["vector-db"]
+    image: milvusdb/milvus:v3.0.0
+    command: ["milvus", "run", "standalone"]
+    security_opt:
+      - seccomp:unconfined
+    environment:
+      MINIO_REGION: us-east-1
+      ETCD_ENDPOINTS: milvus-etcd:2379
+      MINIO_ADDRESS: milvus-minio:9000
+      MINIO_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-commerce-minio}
+      MINIO_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
+    volumes:
+      - milvus-data:/var/lib/milvus
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9091/healthz"]
+      interval: 20s
+      start_period: 90s
+      timeout: 15s
+      retries: 5
+    depends_on:
+      milvus-etcd:
+        condition: service_healthy
+      milvus-minio:
+        condition: service_started
+
+  ecommerce-service:
+    build:
+      context: ./ecommerce-backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-commerce_app}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      ALIYUN_SMS_ENABLED: ${ALIYUN_SMS_ENABLED:-false}
+      ALIBABA_CLOUD_ACCESS_KEY_ID: ${ALIBABA_CLOUD_ACCESS_KEY_ID:-}
+      ALIBABA_CLOUD_ACCESS_KEY_SECRET: ${ALIBABA_CLOUD_ACCESS_KEY_SECRET:-}
+      ALIYUN_SMS_SIGN_NAME: ${ALIYUN_SMS_SIGN_NAME:-恒创联众}
+      ALIYUN_SMS_LOGIN_TEMPLATE: ${ALIYUN_SMS_LOGIN_TEMPLATE:-100001}
+      ALIYUN_SMS_BIND_TEMPLATE: ${ALIYUN_SMS_BIND_TEMPLATE:-100004}
+      ALIYUN_SMS_OLD_TEMPLATE: ${ALIYUN_SMS_OLD_TEMPLATE:-100005}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:?Set DEMO_USER_PASSWORD in .env}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:?Set DEMO_ADMIN_PASSWORD in .env}
+      AGENT_SERVICE_BASE_URL: http://agent-service:8000
+      AGENT_SERVICE_AUTH_TOKEN: ${AGENT_SERVICE_AUTH_TOKEN:?Set AGENT_SERVICE_AUTH_TOKEN in .env}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "8081:8081"
+
+  agent-service:
+    build:
+      context: ./agent-service
+    environment:
+      PORT: 8000
+      AGENT_OPENAI_API_KEY: ${AGENT_OPENAI_API_KEY:-}
+      AGENT_OPENAI_BASE_URL: ${AGENT_OPENAI_BASE_URL:-https://api.siliconflow.cn/v1}
+      AGENT_OPENAI_MODEL: ${AGENT_OPENAI_MODEL:-Qwen/Qwen3-8B}
+      AGENT_EMBEDDING_MODEL: ${AGENT_EMBEDDING_MODEL:-Qwen/Qwen3-Embedding-4B}
+      AGENT_RAG_RERANK_ENABLED: ${AGENT_RAG_RERANK_ENABLED:-false}
+      AGENT_SESSION_MEMORY_BACKEND: redis
+      AGENT_SESSION_MEMORY_NAMESPACE: commerce-support
+      AGENT_SESSION_REDIS_URL: redis://redis:6379/0
+      AGENT_WORKFLOW_STORAGE_BACKEND: redis
+      AGENT_WORKFLOW_REDIS_URL: redis://redis:6379/0
+      AGENT_VECTOR_BACKEND: ${AGENT_VECTOR_BACKEND:-memory}
+      AGENT_MILVUS_URI: http://milvus-standalone:19530
+      AGENT_ECOMMERCE_BASE_URL: http://ecommerce-service:8081
+      AGENT_ECOMMERCE_SERVICE_TOKEN: ${AGENT_SERVICE_AUTH_TOKEN:?Set AGENT_SERVICE_AUTH_TOKEN in .env}
+      AGENT_ADMIN_AUTH_TOKEN: ${AGENT_ADMIN_AUTH_TOKEN:-}
+      AGENT_SERVICE_AUTH_TOKEN: ${AGENT_SERVICE_AUTH_TOKEN:?Set AGENT_SERVICE_AUTH_TOKEN in .env}
+      AGENT_CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+    depends_on:
+      redis:
+        condition: service_healthy
+      ecommerce-service:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8000:8000"
+
+volumes:
+  mysql-data:
+  redis-data:
+  milvus-etcd-data:
+  milvus-minio-data:
+  milvus-data:

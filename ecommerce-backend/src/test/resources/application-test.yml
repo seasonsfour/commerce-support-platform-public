@@ -1,0 +1,19 @@
+server:
+  port: 0
+
+DEMO_USER_PASSWORD: "test-only-user-54"
+DEMO_ADMIN_PASSWORD: "test-only-admin-82"
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=MYSQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false

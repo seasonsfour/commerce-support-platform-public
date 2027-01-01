@@ -1,0 +1,88 @@
+# Public code package local artifacts
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Python
+.venv/
+.venv-agent/
+__pycache__/
+.pytest_cache/
+*.pyc
+.chroma/
+.workflow_checkpoints/
+
+# Node / frontend
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Java / Maven
+target/
+.mvn/repository/
+
+# Runtime output
+logs/
+downloads/
+*.log
+*.pid
+test-results/
+playwright-report/
+coverage/
+
+# Local environment secrets
+.env
+**/.env
+
+# Private server migration snapshots (contain account data and service credentials)
+/commerce-local-sync/
+/commerce-local-sync.tar.gz
+/commerce-local-sync.sha256
+/commerce-sync-check-*/
+
+# Local IDEs, generated files, and training materials
+/.idea/
+/.vscode/
+/5. Skills/
+/.codex-ppt-build/
+/.report-build/
+/pip-*/
+/frontend/vite.config.js
+/frontend/vite.config.d.ts
+/metrics/*_report.json
+
+# Private credentials, snapshots and deployment archives
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.tar
+*.tar.gz
+*.sha256
+*.sql.gz
+*.dump
+
+# Host-specific ECS deployment and account migration tools
+/deploy/
+
+# Keep local material outside the shared snapshot
+.env
+.env.*
+!.env.example
+*.sqlite*
+*.db
+*.bak
+*.log
+*.pem
+*.key
+*.p12
+*.pfx
+*.dump
+*.zip
+*.tar.gz
+.local/
+.idea/
+.vscode/
